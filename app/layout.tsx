@@ -31,10 +31,10 @@ export const metadata: Metadata = {
       "Acompanhe as rotas, cidades coloridas no mapa, pontos de parada e histórias do Motorhome Barracuda na estrada.",
     images: [
       {
-        url: "/images/logo.png?v=2",
+        url: "/logo.jpg",
         width: 1200,
         height: 630,
-        type: "image/png",
+        type: "image/jpeg",
         alt: "Motorhome Barracuda — Mapa & Diário de Bordo",
       },
     ],
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     title: "Motorhome Barracuda — Mapa & Diário de Bordo",
     description:
       "Mapa interativo, pontos de parada e diário de viagens do Motorhome Barracuda.",
-    images: ["/images/logo.png?v=2"],
+    images: ["/logo.jpg"],
   },
 };
 
