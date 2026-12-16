@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     template: "%s | Motorhome Barracuda",
   },
   description:
-    "Diário de viagens do Agrale Barracuda (São Francisco do Sul - SC): mapa interativo de cidades visitadas, pontos de parada, conquistas e álbum da família.",
+    "Acompanhe as rotas, cidades coloridas no mapa, pontos de parada e histórias do Motorhome Barracuda na estrada.",
   openGraph: {
     type: "website",
     locale: "pt_BR",
@@ -31,10 +31,11 @@ export const metadata: Metadata = {
       "Acompanhe as rotas, cidades coloridas no mapa, pontos de parada e histórias do Motorhome Barracuda na estrada.",
     images: [
       {
-        url: "/images/logo.png",
+        url: "/images/logo.png?v=2",
         width: 1200,
         height: 630,
-        alt: "Logo e identidade do Motorhome Barracuda",
+        type: "image/png",
+        alt: "Motorhome Barracuda — Mapa & Diário de Bordo",
       },
     ],
   },
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
     title: "Motorhome Barracuda — Mapa & Diário de Bordo",
     description:
       "Mapa interativo, pontos de parada e diário de viagens do Motorhome Barracuda.",
-    images: ["/images/logo.png"],
+    images: ["/images/logo.png?v=2"],
   },
 };
 
