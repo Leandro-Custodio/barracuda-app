@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { createServerSupabaseClient } from "../app/lib/supabase/server";
 import { getMapPayload } from "../app/services/mapService";
 import { MapWorkspace } from "../app/components/map/MapWorkspace";
-import { AuthHeaderButton } from "../app/components/brand/AuthHeaderButton";
+import { BarracudaHeader } from "../app/components/brand/BarracudaHeader";
 import type { Trip } from "../app/types/database";
 
 async function BarracudaHomeContent() {
@@ -30,20 +30,7 @@ async function BarracudaHomeContent() {
 
   return (
     <>
-      <header className="border-b border-slate-800 bg-slate-950 text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-blue-400">
-              Agrale • Base São Francisco do Sul - SC
-            </p>
-            <h1 className="text-xl font-black tracking-tight sm:text-2xl">
-              MOTORHOME BARRACUDA • Diário de Bordo
-            </h1>
-          </div>
-
-          <AuthHeaderButton userEmail={userEmail} />
-        </div>
-      </header>
+      <BarracudaHeader userEmail={userEmail} />
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <MapWorkspace

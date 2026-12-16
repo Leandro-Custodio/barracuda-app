@@ -79,7 +79,7 @@ export function BarracudaMap({
   selectedIbgeCode = null,
   onSelectMunicipality,
   onSelectStopPoint,
-  geoJsonUrl = "/geo/br-municipalities-simplified.json",
+  geoJsonUrl = "/geo/brMunicipalitiesSimplified.json",
 }: BarracudaMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -376,6 +376,78 @@ export function BarracudaMap({
       >
         Base SFS
       </button>
+      {/* Legenda de Cores no Mapa */}
+      <div className="pointer-events-none absolute bottom-4 left-4 z-10 max-w-[235px] rounded-xl border border-slate-200/90 bg-white/95 p-3 text-[11px] text-slate-700 shadow-md backdrop-blur">
+        <p className="mb-1.5 font-extrabold uppercase tracking-wider text-slate-900">
+          Legenda do Mapa
+        </p>
+        <ul className="space-y-1">
+          <li className="flex items-center gap-2">
+            <span className="h-3 w-3 shrink-0 rounded-sm bg-slate-900" />
+            <span>Base Oficial (São Francisco do Sul)</span>
+          </li>
+          {colorMode === "frequency" ? (
+            <>
+              <li className="flex items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-sm bg-sky-400" />
+                <span>1 visita registrada</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-sm bg-blue-600" />
+                <span>2 a 3 visitas</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-sm bg-blue-900" />
+                <span>4+ visitas (&quot;Quintal do Barracuda&quot;)</span>
+              </li>
+            </>
+          ) : (
+            <>
+              <li className="flex items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-sm bg-blue-700" />
+                <span>Visitada em 2026+</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-sm bg-sky-600" />
+                <span>Visitada em 2025</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-sm bg-teal-600" />
+                <span>Visitada em 2024 ou anterior</span>
+              </li>
+            </>
+          )}
+          <li className="flex items-center gap-2 pt-0.5">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-white bg-orange-600 shadow-sm" />
+            <span>Ponto de parada do motorhome</span>
+          </li>
+        </ul>
+      </div>
+
+      {/* Botão Centralizar na Base SFS */}
+      <button
+        type="button"
+        onClick={() =>
+          mapRef.current?.flyTo({ center: SFS_COORDS, zoom: 7.5 })
+        }
+        className="absolute bottom-4 left-[256px] z-10 hidden rounded-xl border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-bold text-slate-900 shadow-sm backdrop-blur transition hover:bg-slate-50 sm:block"
+      >
+        Ir para Base SFS
+      </button>
+
+      {/* Rosa dos Ventos Náutica (canto superior esquerdo / inferior direito) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-12 right-3 z-10 flex h-12 w-12 items-center justify-center rounded-full border border-slate-300/90 bg-white/90 text-[10px] font-black text-slate-800 shadow-sm backdrop-blur"
+      >
+        <div className="relative flex h-full w-full items-center justify-center">
+          <span className="absolute top-0.5 text-blue-800">N</span>
+          <span className="absolute bottom-0.5 text-slate-600">S</span>
+          <span className="absolute left-1 text-slate-600">W</span>
+          <span className="absolute right-1 text-slate-600">E</span>
+          <span className="h-2 w-2 rotate-45 bg-amber-500" />
+        </div>
+      </div>
     </div>
   );
 }
