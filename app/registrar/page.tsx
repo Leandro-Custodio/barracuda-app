@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from "../lib/supabase/server";
 import { BarracudaHeader } from "../components/brand/BarracudaHeader";
 import { FullLogForm } from "../components/forms/FullLogForm";
 import type { Municipality, Trip } from "../types/database";
+import { redirect } from "next/dist/client/components/navigation";
 
 async function RegisterPageContent() {
   await connection();
@@ -22,6 +23,10 @@ async function RegisterPageContent() {
       .select("id, title, start_date")
       .order("start_date", { ascending: false }),
   ]);
+
+  if (!authRes.data.user) {
+    redirect("/login?next=/registrar");
+  }
 
   const userEmail = authRes.data.user?.email ?? null;
   const municipalities = (munisRes.data ?? []) as Municipality[];
@@ -47,6 +52,7 @@ async function RegisterPageContent() {
         <FullLogForm
           municipalities={municipalities}
           existingTrips={existingTrips}
+          isAuthenticated={Boolean(authRes.data.user)}
         />
       </div>
     </>

@@ -131,6 +131,13 @@ export async function createTrip(
   supabase: SupabaseClient,
   input: CreateTripInput
 ): Promise<Trip> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Você precisa estar logado para criar uma viagem.");
+  }
   const { data, error } = await supabase
     .from("trips")
     .insert({
@@ -140,6 +147,7 @@ export async function createTrip(
       end_date: input.end_date || null,
       origin_ibge_code: input.origin_ibge_code ?? "4216206",
       odometer_km: input.odometer_km ?? null,
+      instagram_url: input.instagram_url ?? null,
     })
     .select("*")
     .single();
@@ -159,6 +167,13 @@ export async function addTripVisit(
   supabase: SupabaseClient,
   input: CreateTripVisitInput
 ): Promise<TripVisit> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Você precisa estar logado para criar uma viagem.");
+  }
   let nextOrder = input.visit_order;
 
   if (!nextOrder) {
@@ -227,6 +242,13 @@ export async function addStopPointToVisit(
   municipalityIbgeCode: string,
   stop: CreateStopPointInput
 ): Promise<StopPoint> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    throw new Error("Você precisa estar logado para criar uma viagem.");
+  }
   const { data, error } = await supabase
     .from("stop_points")
     .insert({

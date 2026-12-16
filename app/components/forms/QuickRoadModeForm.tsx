@@ -11,11 +11,13 @@ import type { Municipality, StopPointCategory, Trip } from "../../types/database
 interface QuickRoadModeFormProps {
   initialCities: Municipality[];
   existingTrips: Pick<Trip, "id" | "title" | "start_date">[];
+  isAuthenticated?: boolean;
 }
 
 export function QuickRoadModeForm({
   initialCities,
   existingTrips,
+  isAuthenticated,
 }: QuickRoadModeFormProps) {
   const router = useRouter();
   const today = new Date().toISOString().slice(0, 10);
@@ -82,15 +84,15 @@ export function QuickRoadModeForm({
       const centroid = await getMunicipalityCentroid(city.ibge_code, city);
       const stops = stopName.trim()
         ? [
-            {
-              category,
-              name: stopName.trim(),
-              rating: 5,
-              notes: quickNote.trim() || null,
-              latitude: centroid?.latitude ?? city.latitude,
-              longitude: centroid?.longitude ?? city.longitude,
-            },
-          ]
+          {
+            category,
+            name: stopName.trim(),
+            rating: 5,
+            notes: quickNote.trim() || null,
+            latitude: centroid?.latitude ?? city.latitude,
+            longitude: centroid?.longitude ?? city.longitude,
+          },
+        ]
         : [];
 
       const visit = await addTripVisit(supabase, {
@@ -157,7 +159,7 @@ export function QuickRoadModeForm({
                 city?.ibge_code === item.ibge_code
                   ? "bg-blue-700 text-white"
                   : "border border-slate-200 bg-slate-50 text-slate-800"
-              }`}
+                }`}
             >
               {item.name} - {item.uf}
             </button>
@@ -189,7 +191,7 @@ export function QuickRoadModeForm({
                 category === val
                   ? "bg-orange-500 text-slate-950"
                   : "border border-slate-200 bg-slate-50 text-slate-700"
-              }`}
+                }`}
             >
               {label}
             </button>
@@ -227,13 +229,27 @@ export function QuickRoadModeForm({
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="w-full rounded-2xl bg-blue-700 py-4 text-base font-black text-white shadow-md hover:bg-blue-800 disabled:opacity-50"
-      >
-        {saving ? "Salvando na Estrada..." : "Registrar Agora"}
-      </button>
+      {isAuthenticated ? (
+        <button
+          type="submit"
+          disabled={saving}
+          className="w-full rounded-2xl bg-blue-700 py-4 text-base font-black text-white shadow-md hover:bg-blue-800 disabled:opacity-50"
+        >
+          {saving ? "Salvando na Estrada..." : "Registrar Agora"}
+        </button>
+      ) : (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-center space-y-2.5">
+          <p className="text-xs font-extrabold text-amber-950">
+            Você está navegando como visitante. Faça login para registrar na estrada.
+          </p>
+          <a
+            href="/login?next=/na-estrada"
+            className="inline-block w-full rounded-xl bg-slate-900 py-3 text-sm font-black text-white hover:bg-slate-800"
+          >
+            Fazer login
+          </a>
+        </div>
+      )}
     </form>
   );
 }

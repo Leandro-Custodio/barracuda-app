@@ -16,6 +16,7 @@ import { getMunicipalityCentroid } from "../../lib/geoCentroids";
 interface FullLogFormProps {
   municipalities: Municipality[];
   existingTrips: Pick<Trip, "id" | "title" | "start_date">[];
+  isAuthenticated?: boolean;
 }
 
 interface DraftStopPoint {
@@ -51,6 +52,7 @@ function getLocalToday(): string {
 export function FullLogForm({
   municipalities,
   existingTrips,
+  isAuthenticated,
 }: FullLogFormProps) {
   const router = useRouter();
 
@@ -290,7 +292,7 @@ export function FullLogForm({
                 tripMode === "existing"
                   ? "bg-slate-900 text-white"
                   : "border border-slate-300 bg-slate-50 text-slate-700"
-              }`}
+                }`}
             >
               Adicionar em viagem existente
             </button>
@@ -301,7 +303,7 @@ export function FullLogForm({
                 tripMode === "new"
                   ? "bg-slate-900 text-white"
                   : "border border-slate-300 bg-slate-50 text-slate-700"
-              }`}
+                }`}
             >
               Criar nova viagem
             </button>
@@ -462,7 +464,7 @@ export function FullLogForm({
                       active
                         ? "bg-blue-700 text-white"
                         : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                    }`}
+                      }`}
                   >
                     {city.name} - {city.uf}
                   </button>
@@ -710,17 +712,31 @@ export function FullLogForm({
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-3">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-xl bg-blue-700 px-6 py-3 text-sm font-black text-white shadow-md transition hover:bg-blue-800 disabled:opacity-50"
-        >
-          {submitting
-            ? "Salvando no Diário..."
-            : "Salvar Viagem, Fotos e Colorir Mapa"}
-        </button>
-      </div>
+      {isAuthenticated ? (
+        <div className="flex items-center justify-end gap-3">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-xl bg-blue-700 px-6 py-3 text-sm font-black text-white shadow-md transition hover:bg-blue-800 disabled:opacity-50"
+          >
+            {submitting
+              ? "Salvando no Diário..."
+              : "Salvar Viagem, Fotos e Colorir Mapa"}
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">
+          <p className="text-xs font-bold text-amber-950">
+            Faça login para salvar novas viagens, paradas e fotos no diário.
+          </p>
+          <a
+            href="/login?next=/registrar"
+            className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
+          >
+            Entrar para registrar
+          </a>
+        </div>
+      )}
     </form>
   );
 }

@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from "../lib/supabase/server";
 import { BarracudaHeader } from "../components/brand/BarracudaHeader";
 import { QuickRoadModeForm } from "../components/forms/QuickRoadModeForm";
 import type { Municipality, Trip } from "../types/database";
+import { redirect } from "next/dist/client/components/navigation";
 
 async function RoadModeContent() {
   await connection();
@@ -23,6 +24,10 @@ async function RoadModeContent() {
       .order("start_date", { ascending: false }),
   ]);
 
+  if (!authRes.data.user) {
+    redirect("/login?next=/na-estrada");
+  }
+
   return (
     <>
       <BarracudaHeader userEmail={authRes.data.user?.email ?? null} />
@@ -39,6 +44,7 @@ async function RoadModeContent() {
         <QuickRoadModeForm
           initialCities={(citiesRes.data ?? []) as Municipality[]}
           existingTrips={(tripsRes.data ?? []) as Pick<Trip, "id" | "title" | "start_date">[]}
+          isAuthenticated={Boolean(authRes.data.user)}
         />
       </div>
     </>

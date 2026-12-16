@@ -29,11 +29,12 @@ export function LoginForm({ redirectTo = "/" }: LoginFormProps) {
 
       if (error) {
         setErrorMsg("E-mail ou senha inválidos. Confira e tente novamente.");
+        setLoading(false);
         return;
       }
 
-      router.push(redirectTo);
-      router.refresh();
+      // Força uma navegação limpa com os cookies de sessão recém-gravados
+      window.location.assign(redirectTo || "/");
     } catch {
       setErrorMsg("Não foi possível conectar agora. Tente novamente.");
     } finally {

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { LoginForm } from "../components/auth/LoginForm";
 
@@ -5,11 +6,15 @@ interface LoginPageProps {
   searchParams: Promise<{ next?: string }>;
 }
 
-export default async function LoginPage({ searchParams }: LoginPageProps) {
+async function LoginFormSection({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const safeNext =
     params.next && params.next.startsWith("/") ? params.next : "/";
 
+  return <LoginForm redirectTo={safeNext} />;
+}
+
+export default function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-white p-6 shadow-2xl sm:p-8">
@@ -26,7 +31,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </p>
         </div>
 
-        <LoginForm redirectTo={safeNext} />
+        <Suspense
+          fallback={
+            <div className="space-y-4">
+              <div className="h-10 w-full animate-pulse rounded-xl bg-slate-100" />
+              <div className="h-10 w-full animate-pulse rounded-xl bg-slate-100" />
+              <div className="h-11 w-full animate-pulse rounded-xl bg-slate-200" />
+            </div>
+          }
+        >
+          <LoginFormSection searchParams={searchParams} />
+        </Suspense>
 
         <div className="mt-6 border-t border-slate-100 pt-4 text-center">
           <Link
