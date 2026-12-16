@@ -14,6 +14,7 @@ export interface CreateTripInput {
   end_date?: string | null;
   origin_ibge_code?: string | null;
   odometer_km?: number | null;
+  instagram_url?: string | null;
 }
 
 export interface CreateStopPointInput {
