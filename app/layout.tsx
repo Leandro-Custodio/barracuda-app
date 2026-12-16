@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 
+const SITE_URL = "https://barracudamapa.vercel.app";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -14,17 +16,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APPLICATION_URL ?? "https://barracudamapa.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Motorhome Barracuda — Mapa & Diário de Bordo",
     template: "%s | Motorhome Barracuda",
   },
   description:
     "Acompanhe as rotas, cidades coloridas no mapa, pontos de parada e histórias do Motorhome Barracuda na estrada.",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    url: process.env.APPLICATION_URL ?? "https://barracudamapa.vercel.app",
+    url: SITE_URL,
     siteName: "Motorhome Barracuda",
     title: "Motorhome Barracuda — Mapa & Diário de Bordo",
     description:
@@ -51,7 +56,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
