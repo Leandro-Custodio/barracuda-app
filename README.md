@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🚐 Motorhome Barracuda — Mapa & Diário de Bordo
 
-## Getting Started
+Aplicação web full-stack desenvolvida como um presente especial para registrar as viagens, cidades visitadas, pontos de parada e memórias do **Motorhome Agrale Barracuda** (base em São Francisco do Sul — SC).
 
-First, run the development server:
+🔗 **Produção:** [https://barracudamapa.vercel.app](https://barracudamapa.vercel.app)
 
+---
+
+## ✨ Funcionalidades
+
+- **Mapa Interativo (`/`):** Visualização vetorial com MapLibre GL JS destacando os municípios visitados (~5.570 cidades do IBGE) e centroides geográficos.
+- **Conquistas & Medalhas (`/conquistas`):** Gamificação automática baseada no histórico de viagens e cidades visitadas.
+- **Guia de Paradas (`/paradas`):** Registro de campings e pernoites com links diretos para traçar rotas no **Google Maps** e **Waze**.
+- **Modo Estrada (`/na-estrada`):** Interface mobile de acesso rápido pensada para uso na cabine do motorhome.
+- **Registro Completo (`/registrar`):** Criação de viagens, visitas em cidades, pontos de parada, link do Instagram (`instagram_url`) e galeria de fotos.
+- **Diário Imprimível / PDF (`/viagens/print`):** Layout limpo preparado para impressão física ou exportação em PDF (`window.print()`).
+- **Segurança & Upload:** Autenticação via Supabase Auth com políticas **RLS**, botões de gravação ocultos para visitantes e upload assinado de fotos via **Cloudinary**.
+
+---
+
+## 🛠️ Stack Tecnológica
+
+- **Framework:** [Next.js](https://nextjs.org/) (App Router, TypeScript)
+- **Estilização:** [Tailwind CSS](https://tailwindcss.com/) + fontes Geist
+- **Mapas:** [MapLibre GL JS](https://maplibre.org/)
+- **Banco de Dados & Auth:** [Supabase](https://supabase.com/) (PostgreSQL, Auth, RLS, `@supabase/ssr`)
+- **Mídia:** [Cloudinary](https://cloudinary.com/) (Signed Uploads via API Route)
+- **Deploy:** [Vercel](https://vercel.com/)
+
+---
+
+## 🚀 Como Rodar Localmente
+
+### 1. Clone o repositório e instale as dependências
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/SEU_USUARIO/barracuda-app.git
+cd barracuda-app
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure as variáveis de ambiente
+Crie um arquivo `.env.local` na raiz do projeto com as suas chaves:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```env
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=sua_url_do_supabase
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_anon_key_do_supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Cloudinary (Upload Assinado)
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=seu_cloud_name
+CLOUDINARY_API_KEY=sua_api_key
+CLOUDINARY_API_SECRET=seu_api_secret
+```
 
-## Learn More
+### 3. Execute o servidor de desenvolvimento
+```bash
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Acesse [http://localhost:3000](http://localhost:3000).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 📁 Estrutura Principal
 
-## Deploy on Vercel
+- `app/api/cloudinary/sign/route.ts` — Endpoint interno para assinatura de uploads no Cloudinary.
+- `app/components/` — Formulários (`FullLogForm`, `QuickRoadModeForm`, `LoginForm`) e cabeçalho (`BarracudaHeader`).
+- `app/services/` — Camada de acesso a dados (`tripsService.ts`, `storageService.ts`).
+- `app/utils/` — Utilitários geográficos (`geoCentroids.ts`) e links de navegação (`navigationLinks.ts`).
+- `app/types/database.ts` — Tipagens TypeScript do schema do banco.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🔒 Segurança
+
+- As tabelas de escrita (`trips`, `trip_visits`, `stop_points`, `photos`) possuem **Row-Level Security (RLS)** habilitado no Supabase, permitindo `INSERT` apenas para usuários autenticados (`authenticated`).
+- Os segredos do Cloudinary nunca são expostos no navegador: todo upload passa pela geração de assinatura no servidor.
+
+---
+
+Feito com carinho para colocar mais quilômetros e histórias no mapa do **Barracuda**! 🗺️
