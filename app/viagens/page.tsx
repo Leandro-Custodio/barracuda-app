@@ -98,6 +98,14 @@ async function TripsDiaryContent() {
     }
   );
 
+  const lcpTrip = trips.find(
+    (trip) => trip.publicCoverUrl || trip.visits.some((visit) => visit.photos.length > 0)
+  );
+  const lcpVisit = lcpTrip?.publicCoverUrl
+    ? null
+    : lcpTrip?.visits.find((visit) => visit.photos.length > 0) ?? null;
+  const lcpPhotoId = lcpVisit?.photos[0]?.id ?? null;
+
   return (
     <>
       <BarracudaHeader userEmail={userEmail} />
@@ -233,7 +241,7 @@ async function TripsDiaryContent() {
                   </div>
 
                   {trip.publicCoverUrl && <div className="max-h-80 overflow-hidden bg-slate-100">
-                    <Image src={trip.publicCoverUrl} alt={`Capa da viagem ${trip.title}`} width={1400} height={600} className="max-h-80 w-full object-cover" />
+                    <Image src={trip.publicCoverUrl} alt={`Capa da viagem ${trip.title}`} width={1400} height={600} loading={trip.id === lcpTrip?.id ? "eager" : "lazy"} className="max-h-80 w-full object-cover" />
                   </div>}
 
                   {/* Linha do Tempo de Passagens da Viagem */}
@@ -330,6 +338,7 @@ async function TripsDiaryContent() {
                                   }
                                   width={640}
                                   height={480}
+                                  loading={visit.id === lcpVisit?.id && photo.id === lcpPhotoId ? "eager" : "lazy"}
                                   className="h-32 w-full object-cover"
                                 />
                                 {photo.caption && (

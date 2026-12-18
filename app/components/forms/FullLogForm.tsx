@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 import { addTripVisit, createTrip } from "../../services/tripsService";
@@ -107,10 +107,17 @@ export function FullLogForm({
   const [draftNotice, setDraftNotice] = useState(false);
 
   useEffect(() => {
+    let restoredDraft: Record<string, unknown> | null = null;
     try {
       const raw = localStorage.getItem("barracuda-full-log-draft-v1");
-      if (raw) {
-        const draft = JSON.parse(raw) as Record<string, unknown>;
+      if (raw) restoredDraft = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      localStorage.removeItem("barracuda-full-log-draft-v1");
+    }
+
+    startTransition(() => {
+      if (restoredDraft) {
+        const draft = restoredDraft;
         if (draft.tripMode === "new" || draft.tripMode === "existing") setTripMode(draft.tripMode);
         if (typeof draft.selectedTripId === "string") setSelectedTripId(draft.selectedTripId);
         if (typeof draft.tripTitle === "string") setTripTitle(draft.tripTitle);
@@ -129,9 +136,8 @@ export function FullLogForm({
         if (typeof draft.photoCaption === "string") setPhotoCaption(draft.photoCaption);
         setDraftNotice(true);
       }
-    } catch {
-      localStorage.removeItem("barracuda-full-log-draft-v1");
-    } finally { setDraftReady(true); }
+      setDraftReady(true);
+    });
   }, []);
 
   useEffect(() => {
