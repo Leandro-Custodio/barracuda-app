@@ -10,10 +10,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
-    "test:unit": "vitest run tests/unit",
-    "test:integration": "vitest run tests/integration",
-    "test:watch": "vitest"
+    "test": "cross-env NODE_ENV=test vitest run",
+    "test:unit": "cross-env NODE_ENV=test vitest run tests/unit",
+    "test:integration": "cross-env NODE_ENV=test vitest run tests/integration",
+    "test:watch": "cross-env NODE_ENV=test vitest"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -32,6 +32,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "cross-env": "10.1.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "jsdom": "31.3.0",
