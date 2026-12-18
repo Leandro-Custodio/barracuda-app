@@ -12,6 +12,10 @@ Aplicação web full-stack desenvolvida como um presente especial para registrar
 - **Conquistas & Medalhas (`/conquistas`):** Gamificação automática baseada no histórico de viagens e cidades visitadas.
 - **Guia de Paradas (`/paradas`):** Registro de campings e pernoites com links diretos para traçar rotas no **Google Maps** e **Waze**.
 - **Modo Estrada (`/na-estrada`):** Interface mobile de acesso rápido pensada para uso na cabine do motorhome.
+- **GPS opcional:** Sugere o município pelo limite municipal e salva coordenadas exatas para pontos de parada quando a pessoa escolhe essa opção.
+- **Correções e segurança dos registros:** Edição de viagens, passagens e paradas; exclusão em cascata com confirmação; permissões correspondentes no Supabase.
+- **Rascunhos e álbum:** Rascunhos de texto locais nos formulários, filtros do diário por ano/estado/viagem, seleção de foto de capa e impressão do álbum com fotos.
+- **Guia de paradas:** Filtros por município e estrutura (água, energia, motorhome, banheiro e descarte sanitário).
 - **Registro Completo (`/registrar`):** Criação de viagens, visitas em cidades, pontos de parada, link do Instagram (`instagram_url`) e galeria de fotos.
 - **Diário Imprimível / PDF (`/viagens/print`):** Layout limpo preparado para impressão física ou exportação em PDF (`window.print()`).
 - **Segurança & Upload:** Autenticação via Supabase Auth com políticas **RLS**, botões de gravação ocultos para visitantes e upload assinado de fotos via **Cloudinary**.
@@ -58,6 +62,10 @@ npm run dev
 ```
 
 Acesse [http://localhost:3000](http://localhost:3000).
+
+### Migração do banco
+
+Antes de usar as novas funções de edição, exclusão e estrutura das paradas, aplique `supabase/migrations/202612180001_barracuda_diary_features.sql` no projeto Supabase.
 
 ---
 

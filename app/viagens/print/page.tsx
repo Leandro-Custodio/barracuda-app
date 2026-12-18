@@ -3,15 +3,19 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { createServerSupabaseClient } from "../../lib/supabase/server";
 import { PrintDiaryButton } from "../../components/trips/PrintDiaryButton";
-import type { Municipality, StopPoint, Trip, TripVisit } from "../../types/database";
+import Image from "next/image";
+import { getBarracudaPhotoUrl } from "../../services/storageService";
+import type { Municipality, Photo, StopPoint, Trip, TripVisit } from "../../types/database";
 
 interface PrintableVisit extends TripVisit {
   municipalities: Pick<Municipality, "name" | "uf"> | null;
   stop_points: StopPoint[];
+  photos: Array<Photo & { publicUrl: string }>;
 }
 
 interface PrintableTrip extends Trip {
   visits: PrintableVisit[];
+  publicCoverUrl: string | null;
 }
 
 async function PrintableDiaryContent() {
@@ -26,7 +30,8 @@ async function PrintableDiaryContent() {
       trip_visits (
         *,
         municipalities (name, uf),
-        stop_points (*)
+        stop_points (*),
+        photos (*)
       )
     `
     )
@@ -34,12 +39,20 @@ async function PrintableDiaryContent() {
 
   const trips: PrintableTrip[] = ((data ?? []) as Array<Record<string, unknown>>).map(
     (row) => {
-      const visits = (Array.isArray(row.trip_visits) ? row.trip_visits : [])
-        .map((v) => v as unknown as PrintableVisit)
+      const visits = (Array.isArray(row.trip_visits) ? row.trip_visits as Array<Record<string, unknown>> : [])
+        .map((v) => ({
+          ...(v as unknown as PrintableVisit),
+          photos: (Array.isArray(v.photos) ? v.photos as Photo[] : [])
+            .sort((a, b) => a.sort_order - b.sort_order)
+            .map((photo) => ({ ...photo, publicUrl: getBarracudaPhotoUrl(supabase, photo.storage_path) })),
+        }))
         .sort((a, b) => a.visit_order - b.visit_order);
       return {
         ...(row as unknown as Trip),
         visits,
+        publicCoverUrl: row.cover_photo_url
+          ? getBarracudaPhotoUrl(supabase, String(row.cover_photo_url))
+          : null,
       };
     }
   );
@@ -53,7 +66,7 @@ async function PrintableDiaryContent() {
         >
           ← Voltar ao Diário
         </Link>
-        <PrintDiaryButton label="Imprimir / Salvar em PDF" />
+        <PrintDiaryButton label="Imprimir álbum / Salvar em PDF" />
       </div>
 
       <header className="border-b-2 border-slate-900 pb-4">
@@ -83,6 +96,10 @@ async function PrintableDiaryContent() {
               </span>
             </div>
 
+            {trip.publicCoverUrl && <div className="my-3 overflow-hidden rounded-lg print:break-inside-avoid">
+              <Image src={trip.publicCoverUrl} alt={`Capa da viagem ${trip.title}`} width={1200} height={600} className="max-h-72 w-full object-cover" />
+            </div>}
+
             {trip.summary && (
               <p className="mt-2 text-xs text-slate-700">{trip.summary}</p>
             )}
@@ -108,6 +125,12 @@ async function PrintableDiaryContent() {
                       {visit.stop_points.map((s) => s.name).join(" • ")}
                     </p>
                   )}
+                  {visit.photos.length > 0 && <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {visit.photos.map((photo) => <figure key={photo.id} className="overflow-hidden rounded-lg border border-slate-200 print:break-inside-avoid">
+                      <Image src={photo.publicUrl} alt={photo.caption ?? `Foto em ${visit.municipalities?.name ?? "viagem"}`} width={640} height={480} className="h-40 w-full object-cover print:h-48" />
+                      {photo.caption && <figcaption className="px-2 py-1 text-[10px] text-slate-600">{photo.caption}</figcaption>}
+                    </figure>)}
+                  </div>}
                 </li>
               ))}
             </ul>

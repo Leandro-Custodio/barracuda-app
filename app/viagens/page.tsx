@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { createServerSupabaseClient } from "../lib/supabase/server";
 import { BarracudaHeader } from "../components/brand/BarracudaHeader";
 import { getBarracudaPhotoUrl } from "../services/storageService";
+import { TripDiaryFilterBar, TripDiaryFilterItem } from "../components/trips/TripDiaryFilters";
+import { SetTripCoverButton, StopEditControl, TripEditControl, VisitEditControl } from "../components/trips/DiaryEditControls";
 import type {
   Municipality,
   Photo,
@@ -31,6 +33,7 @@ interface FullTripVisit extends TripVisit {
 
 interface FullTrip extends Trip {
   visits: FullTripVisit[];
+  publicCoverUrl: string | null;
 }
 
 async function TripsDiaryContent() {
@@ -88,6 +91,9 @@ async function TripsDiaryContent() {
       return {
         ...(row as unknown as Trip),
         visits,
+        publicCoverUrl: row.cover_photo_url
+          ? getBarracudaPhotoUrl(supabase, String(row.cover_photo_url))
+          : null,
       };
     }
   );
@@ -112,7 +118,7 @@ async function TripsDiaryContent() {
             href="/viagens/print"
             className="rounded-lg bg-slate-100 px-3 py-2 text-[11px] font-bold text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-200"
           >
-            Exportar / Salvar em PDF
+            Exportar álbum / Salvar em PDF
           </Link>
 
           <Link
@@ -140,6 +146,15 @@ async function TripsDiaryContent() {
             </Link>
           </div>
         ) : (
+          <TripDiaryFilterBar trips={trips.map((trip) => ({
+            id: trip.id,
+            title: trip.title,
+            start_date: trip.start_date,
+            visits: trip.visits.map((visit) => ({
+              visited_at: visit.visited_at,
+              uf: visit.municipalities?.uf ?? null,
+            })),
+          }))}>
           <div className="space-y-6">
             {trips.map((trip) => {
               const totalNights = trip.visits.reduce(
@@ -148,8 +163,13 @@ async function TripsDiaryContent() {
               );
 
               return (
+                <TripDiaryFilterItem key={trip.id} meta={{
+                  id: trip.id,
+                  title: trip.title,
+                  start_date: trip.start_date,
+                  visits: trip.visits.map((visit) => ({ visited_at: visit.visited_at, uf: visit.municipalities?.uf ?? null })),
+                }}>
                 <article
-                  key={trip.id}
                   className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
                 >
                   {/* Cabeçalho da Viagem */}
@@ -187,6 +207,9 @@ async function TripsDiaryContent() {
                         {trip.summary}
                       </p>
                     )}
+                    <div className="mt-3">
+                      <TripEditControl trip={trip} photos={trip.visits.flatMap((visit) => visit.photos)} isAuthenticated={Boolean(user)} />
+                    </div>
 
                     {/* Roteiro em Sequência */}
                     {trip.visits.length > 0 && (
@@ -208,6 +231,10 @@ async function TripsDiaryContent() {
                       </div>
                     )}
                   </div>
+
+                  {trip.publicCoverUrl && <div className="max-h-80 overflow-hidden bg-slate-100">
+                    <Image src={trip.publicCoverUrl} alt={`Capa da viagem ${trip.title}`} width={1400} height={600} className="max-h-80 w-full object-cover" />
+                  </div>}
 
                   {/* Linha do Tempo de Passagens da Viagem */}
                   <div className="divide-y divide-slate-100 p-5">
@@ -240,6 +267,7 @@ async function TripsDiaryContent() {
                             {visit.nights_stayed === 1 ? "noite" : "noites"}
                           </span>
                         </div>
+                        <div className="pl-8"><VisitEditControl visit={visit} photos={visit.photos} municipalityName={visit.municipalities?.name ?? "Município desconhecido"} municipalityUf={visit.municipalities?.uf ?? ""} isAuthenticated={Boolean(user)} /></div>
 
                         {visit.diary_notes && (
                           <p className="mt-2 pl-8 text-sm leading-relaxed text-slate-700">
@@ -271,6 +299,14 @@ async function TripsDiaryContent() {
                                     {sp.notes}
                                   </p>
                                 )}
+                                <div className="mt-1.5 flex flex-wrap gap-1">
+                                  {sp.has_water && <span className="rounded bg-cyan-100 px-1.5 py-0.5 text-[10px] font-bold text-cyan-900">Água</span>}
+                                  {sp.has_electricity && <span className="rounded bg-yellow-100 px-1.5 py-0.5 text-[10px] font-bold text-yellow-900">Energia</span>}
+                                  {sp.rv_friendly && <span className="rounded bg-green-100 px-1.5 py-0.5 text-[10px] font-bold text-green-900">Motorhome</span>}
+                                  {sp.has_restrooms && <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-800">Banheiro</span>}
+                                  {sp.has_dump_station && <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-bold text-purple-900">Descarte</span>}
+                                </div>
+                                <StopEditControl stop={sp} photos={visit.photos.filter((photo) => photo.stop_point_id === sp.id)} isAuthenticated={Boolean(user)} />
                               </div>
                             ))}
                           </div>
@@ -301,6 +337,7 @@ async function TripsDiaryContent() {
                                     {photo.caption}
                                   </figcaption>
                                 )}
+                                <SetTripCoverButton tripId={trip.id} photoUrl={photo.storage_path} isAuthenticated={Boolean(user)} />
                               </figure>
                             ))}
                           </div>
@@ -309,9 +346,11 @@ async function TripsDiaryContent() {
                     ))}
                   </div>
                 </article>
+                </TripDiaryFilterItem>
               );
             })}
           </div>
+          </TripDiaryFilterBar>
         )}
       </div>
     </>

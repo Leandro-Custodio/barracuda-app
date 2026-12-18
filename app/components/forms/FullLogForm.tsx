@@ -12,6 +12,7 @@ import type {
   Trip,
 } from "../../types/database";
 import { getMunicipalityCentroid } from "../../lib/geoCentroids";
+import { LocationPicker } from "./LocationPicker";
 
 interface FullLogFormProps {
   municipalities: Municipality[];
@@ -25,6 +26,13 @@ interface DraftStopPoint {
   rating: number;
   notes: string;
   instagramUrl: string;
+  latitude: number | null;
+  longitude: number | null;
+  has_water: boolean;
+  has_electricity: boolean;
+  rv_friendly: boolean;
+  has_restrooms: boolean;
+  has_dump_station: boolean;
 }
 
 const CATEGORY_OPTIONS: Array<{ value: StopPointCategory; label: string }> = [
@@ -85,7 +93,7 @@ export function FullLogForm({
 
   // Passo 3: Pontos de Parada
   const [stops, setStops] = useState<DraftStopPoint[]>([
-    { category: "camping", name: "", rating: 5, notes: "", instagramUrl: "" },
+    { category: "camping", name: "", rating: 5, notes: "", instagramUrl: "", latitude: null, longitude: null, has_water: false, has_electricity: false, rv_friendly: false, has_restrooms: false, has_dump_station: false },
   ]);
 
   // Passo 4: Fotos
@@ -95,6 +103,53 @@ export function FullLogForm({
   const [submitting, setSubmitting] = useState(false);
   const [statusText, setStatusText] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftNotice, setDraftNotice] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("barracuda-full-log-draft-v1");
+      if (raw) {
+        const draft = JSON.parse(raw) as Record<string, unknown>;
+        if (draft.tripMode === "new" || draft.tripMode === "existing") setTripMode(draft.tripMode);
+        if (typeof draft.selectedTripId === "string") setSelectedTripId(draft.selectedTripId);
+        if (typeof draft.tripTitle === "string") setTripTitle(draft.tripTitle);
+        if (typeof draft.tripStartDate === "string") setTripStartDate(draft.tripStartDate);
+        if (typeof draft.tripEndDate === "string") setTripEndDate(draft.tripEndDate);
+        if (typeof draft.tripOdometer === "string") setTripOdometer(draft.tripOdometer);
+        if (typeof draft.tripSummary === "string") setTripSummary(draft.tripSummary);
+        if (typeof draft.tripInstagramUrl === "string") setTripInstagramUrl(draft.tripInstagramUrl);
+        if (typeof draft.citySearch === "string") setCitySearch(draft.citySearch);
+        if (draft.selectedMunicipality) setSelectedMunicipality(draft.selectedMunicipality as Municipality);
+        if (typeof draft.visitedAt === "string") setVisitedAt(draft.visitedAt);
+        if (typeof draft.nightsStayed === "number") setNightsStayed(draft.nightsStayed);
+        if (typeof draft.diaryTitle === "string") setDiaryTitle(draft.diaryTitle);
+        if (typeof draft.diaryNotes === "string") setDiaryNotes(draft.diaryNotes);
+        if (Array.isArray(draft.stops)) setStops(draft.stops as DraftStopPoint[]);
+        if (typeof draft.photoCaption === "string") setPhotoCaption(draft.photoCaption);
+        setDraftNotice(true);
+      }
+    } catch {
+      localStorage.removeItem("barracuda-full-log-draft-v1");
+    } finally { setDraftReady(true); }
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    const hasDraftContent = Boolean(
+      tripTitle || tripEndDate || tripOdometer || tripSummary || tripInstagramUrl || citySearch || selectedMunicipality ||
+      diaryTitle || diaryNotes || photoCaption || visitedAt !== getLocalToday() || tripStartDate !== getLocalToday() ||
+      nightsStayed !== 1 || stops.some((stop) => stop.name || stop.notes || stop.instagramUrl || stop.latitude !== null || stop.has_water || stop.has_electricity || stop.rv_friendly || stop.has_restrooms || stop.has_dump_station)
+    );
+    if (!hasDraftContent) {
+      localStorage.removeItem("barracuda-full-log-draft-v1");
+      return;
+    }
+    localStorage.setItem("barracuda-full-log-draft-v1", JSON.stringify({
+      tripMode, selectedTripId, tripTitle, tripStartDate, tripEndDate, tripOdometer, tripSummary, tripInstagramUrl,
+      citySearch, selectedMunicipality, visitedAt, nightsStayed, diaryTitle, diaryNotes, stops, photoCaption,
+    }));
+  }, [draftReady, tripMode, selectedTripId, tripTitle, tripStartDate, tripEndDate, tripOdometer, tripSummary, tripInstagramUrl, citySearch, selectedMunicipality, visitedAt, nightsStayed, diaryTitle, diaryNotes, stops, photoCaption]);
 
   useEffect(() => {
     const rawQuery = citySearch.trim();
@@ -180,6 +235,13 @@ export function FullLogForm({
         rating: 5,
         notes: "",
         instagramUrl: "",
+        latitude: null,
+        longitude: null,
+        has_water: false,
+        has_electricity: false,
+        rv_friendly: false,
+        has_restrooms: false,
+        has_dump_station: false,
       },
     ]);
   }
@@ -233,8 +295,13 @@ export function FullLogForm({
           rating: s.rating,
           notes: s.notes.trim() || null,
           instagram_url: normalizeInstagramUrl(s.instagramUrl),
-          latitude: centroid?.latitude ?? selectedMunicipality.latitude,
-          longitude: centroid?.longitude ?? selectedMunicipality.longitude,
+          latitude: s.latitude ?? centroid?.latitude ?? selectedMunicipality.latitude,
+          longitude: s.longitude ?? centroid?.longitude ?? selectedMunicipality.longitude,
+          has_water: s.has_water,
+          has_electricity: s.has_electricity,
+          rv_friendly: s.rv_friendly,
+          has_restrooms: s.has_restrooms,
+          has_dump_station: s.has_dump_station,
         }));
 
       const createdVisit = await addTripVisit(supabase, {
@@ -264,6 +331,7 @@ export function FullLogForm({
       }
 
       router.push("/viagens");
+      localStorage.removeItem("barracuda-full-log-draft-v1");
       router.refresh();
     } catch (err) {
       setErrorMsg(
@@ -277,6 +345,17 @@ export function FullLogForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {draftNotice && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
+        <span>Rascunho recuperado neste dispositivo. Fotos selecionadas precisam ser escolhidas novamente.</span>
+        <button type="button" onClick={() => {
+          localStorage.removeItem("barracuda-full-log-draft-v1"); setDraftNotice(false);
+          setTripMode(existingTrips.length ? "existing" : "new"); setSelectedTripId(existingTrips[0]?.id ?? "");
+          setTripTitle(""); setTripStartDate(getLocalToday()); setTripEndDate(""); setTripOdometer(""); setTripSummary(""); setTripInstagramUrl("");
+          setCitySearch(""); setSelectedMunicipality(null); setVisitedAt(getLocalToday()); setNightsStayed(1); setDiaryTitle(""); setDiaryNotes("");
+          setStops([{ category: "camping", name: "", rating: 5, notes: "", instagramUrl: "", latitude: null, longitude: null, has_water: false, has_electricity: false, rv_friendly: false, has_restrooms: false, has_dump_station: false }]);
+          setSelectedFiles([]); setPhotoCaption("");
+        }}>Descartar rascunho</button>
+      </div>}
       {/* Bloco 1: Qual Viagem? */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h3 className="text-base font-black text-slate-900">
@@ -421,6 +500,16 @@ export function FullLogForm({
             <label className="block text-xs font-bold text-slate-700">
               Buscar município (ex.: Lages, Bombinhas, Pomerode, Gramado)
             </label>
+            <LocationPicker
+              municipalities={municipalities}
+              onLocated={({ municipality }) => {
+                if (municipality) {
+                  setSelectedMunicipality(municipality);
+                  setCitySearch(`${municipality.name} - ${municipality.uf}`);
+                }
+              }}
+              className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900"
+            />
             <input
               type="text"
               placeholder="Digite o nome da cidade..."
@@ -621,6 +710,18 @@ export function FullLogForm({
                     onChange={(e) => updateStop(idx, { notes: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                   />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-700 sm:col-span-11">
+                  {([["has_water", "Água"], ["has_electricity", "Energia"], ["rv_friendly", "Adequado para motorhome"], ["has_restrooms", "Banheiros"], ["has_dump_station", "Descarte sanitário"]] as const).map(([key, label]) => (
+                    <label key={key} className="flex items-center gap-1.5"><input type="checkbox" checked={stop[key]} onChange={(event) => updateStop(idx, { [key]: event.target.checked })} />{label}</label>
+                  ))}
+                  <LocationPicker
+                    onLocated={({ coordinates }) => updateStop(idx, { latitude: coordinates.latitude, longitude: coordinates.longitude })}
+                    className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-blue-900"
+                  >
+                    {stop.latitude !== null ? "GPS salvo neste ponto ✓" : "Usar GPS neste ponto"}
+                  </LocationPicker>
                 </div>
 
                 <div className="sm:col-span-11">

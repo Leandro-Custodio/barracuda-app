@@ -6,6 +6,7 @@ O **Motorhome Barracuda** é uma aplicação web *full-stack* moderna baseada em
 
 - **Frontend & Framework:** Next.js (App Router), React, TypeScript e Tailwind CSS.
 - **Mapa & Geoprocessamento:** MapLibre GL JS para renderização vetorial interativa, base de municípios do IBGE (~5.570 cidades brasileiras) e cálculo de centroides via GeoJSON (`geoCentroids.ts`).
+- **GPS nos formulários:** A posição solicitada pelo usuário é comparada com os polígonos municipais locais; o código IBGE correspondente preenche a cidade e as coordenadas exatas podem ser gravadas nos pontos de parada.
 - **Banco de Dados & Autenticação:** Supabase (PostgreSQL com políticas de *Row-Level Security* — RLS e `@supabase/ssr`).
 - **Armazenamento de Mídia:** Cloudinary com **upload assinado** via rota interna segura (`/api/cloudinary/sign`).
 - **Hospedagem & Deploy:** Vercel (`https://barracudamapa.vercel.app/`).
@@ -24,3 +25,5 @@ O **Motorhome Barracuda** é uma aplicação web *full-stack* moderna baseada em
 - **`trip_visits`:** Passagens por cidades dentro de uma viagem (permite repetir cidades, ordem de visita `visit_order`, noites, título, notas e cor customizada).
 - **`stop_points`:** Pontos de parada vinculados a uma visita (categoria, nome, notas, avaliação e coordenadas lat/long).
 - **`photos`:** Metadados das imagens salvas no Cloudinary vinculadas às viagens/visitas.
+
+`supabase/migrations/202612180001_barracuda_diary_features.sql` adiciona campos de estrutura a `stop_points`, políticas de edição/exclusão para a conta autenticada da família e funções transacionais de exclusão. A migração precisa ser aplicada ao banco antes de publicar esta versão.

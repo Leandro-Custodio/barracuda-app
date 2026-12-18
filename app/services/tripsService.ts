@@ -24,6 +24,12 @@ export interface CreateStopPointInput {
   rating?: number | null;
   latitude?: number | null;
   longitude?: number | null;
+  has_water?: boolean;
+  has_electricity?: boolean;
+  rv_friendly?: boolean;
+  has_restrooms?: boolean;
+  has_dump_station?: boolean;
+  instagram_url?: string | null;
 }
 
 export interface CreateTripVisitInput {
@@ -219,6 +225,12 @@ export async function addTripVisit(
       rating: stop.rating ?? null,
       latitude: stop.latitude ?? null,
       longitude: stop.longitude ?? null,
+      has_water: stop.has_water ?? false,
+      has_electricity: stop.has_electricity ?? false,
+      rv_friendly: stop.rv_friendly ?? false,
+      has_restrooms: stop.has_restrooms ?? false,
+      has_dump_station: stop.has_dump_station ?? false,
+      instagram_url: stop.instagram_url ?? null,
     }));
 
     const { error: stopsError } = await supabase
@@ -260,6 +272,12 @@ export async function addStopPointToVisit(
       rating: stop.rating ?? null,
       latitude: stop.latitude ?? null,
       longitude: stop.longitude ?? null,
+      has_water: stop.has_water ?? false,
+      has_electricity: stop.has_electricity ?? false,
+      rv_friendly: stop.rv_friendly ?? false,
+      has_restrooms: stop.has_restrooms ?? false,
+      has_dump_station: stop.has_dump_station ?? false,
+      instagram_url: stop.instagram_url ?? null,
     })
     .select("*")
     .single();

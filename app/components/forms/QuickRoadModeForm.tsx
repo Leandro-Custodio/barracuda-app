@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase/client";
 import { addTripVisit, createTrip } from "../../services/tripsService";
 import { uploadVisitPhoto } from "../../services/storageService";
-import { getMunicipalityCentroid } from "../../lib/geoCentroids";
+import { getMunicipalityCentroid, type LngLatPoint } from "../../lib/geoCentroids";
+import { LocationPicker } from "./LocationPicker";
 import type { Municipality, StopPointCategory, Trip } from "../../types/database";
 
 interface QuickRoadModeFormProps {
@@ -20,7 +21,8 @@ export function QuickRoadModeForm({
   isAuthenticated,
 }: QuickRoadModeFormProps) {
   const router = useRouter();
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Municipality[]>(initialCities.slice(0, 8));
@@ -31,6 +33,48 @@ export function QuickRoadModeForm({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [location, setLocation] = useState<LngLatPoint | null>(null);
+  const [tripChoice, setTripChoice] = useState(existingTrips.length ? "" : "new");
+  const [newTripTitle, setNewTripTitle] = useState("");
+  const [amenities, setAmenities] = useState({ has_water: false, has_electricity: false, rv_friendly: false, has_restrooms: false, has_dump_station: false });
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftNotice, setDraftNotice] = useState(false);
+  const selectedTripChoice = tripChoice && tripChoice !== "new" && !existingTrips.some((trip) => trip.id === tripChoice)
+    ? existingTrips.length ? "" : "new"
+    : tripChoice;
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem("barracuda-road-draft-v1");
+        if (raw) {
+          const draft = JSON.parse(raw) as Record<string, unknown>;
+          if (typeof draft.query === "string") setQuery(draft.query);
+          if (draft.city) setCity(draft.city as Municipality);
+          if (typeof draft.stopName === "string") setStopName(draft.stopName);
+          if (typeof draft.category === "string") setCategory(draft.category as StopPointCategory);
+          if (typeof draft.quickNote === "string") setQuickNote(draft.quickNote);
+          if (draft.location) setLocation(draft.location as LngLatPoint);
+          if (typeof draft.tripChoice === "string") setTripChoice(draft.tripChoice);
+          if (typeof draft.newTripTitle === "string") setNewTripTitle(draft.newTripTitle);
+          if (draft.amenities) setAmenities(draft.amenities as typeof amenities);
+          setDraftNotice(true);
+        }
+      } catch { localStorage.removeItem("barracuda-road-draft-v1"); }
+      finally { setDraftReady(true); }
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    if (!query && !city && !stopName && !quickNote && !newTripTitle) {
+      localStorage.removeItem("barracuda-road-draft-v1");
+      return;
+    }
+    localStorage.setItem("barracuda-road-draft-v1", JSON.stringify({ query, city, stopName, category, quickNote, location, tripChoice: selectedTripChoice, newTripTitle, amenities }));
+  }, [draftReady, query, city, stopName, category, quickNote, location, selectedTripChoice, newTripTitle, amenities]);
 
   useEffect(() => {
     const q = query.trim();
@@ -38,6 +82,7 @@ export function QuickRoadModeForm({
     const timer = setTimeout(async () => {
       if (!q) {
         setResults(initialCities.slice(0, 8));
+        return;
       }
       const supabase = createClient();
       const { data } = await supabase
@@ -65,17 +110,21 @@ export function QuickRoadModeForm({
       setMessage("Toque na cidade onde o Barracuda está agora.");
       return;
     }
+    if (existingTrips.length > 0 && !selectedTripChoice) {
+      setMessage("Escolha a viagem em que este registro deve entrar.");
+      return;
+    }
 
     setSaving(true);
     setMessage(null);
 
     try {
       const supabase = createClient();
-      let tripId = existingTrips[0]?.id;
+      let tripId = selectedTripChoice !== "new" ? selectedTripChoice : "";
 
-      if (!tripId) {
+      if (selectedTripChoice === "new" || !tripId) {
         const created = await createTrip(supabase, {
-          title: `Expedição ${city.name} (${today.slice(0, 4)})`,
+          title: newTripTitle.trim() || `Expedição ${city.name} (${today.slice(0, 4)})`,
           start_date: today,
         });
         tripId = created.id;
@@ -89,8 +138,9 @@ export function QuickRoadModeForm({
             name: stopName.trim(),
             rating: 5,
             notes: quickNote.trim() || null,
-            latitude: centroid?.latitude ?? city.latitude,
-            longitude: centroid?.longitude ?? city.longitude,
+            latitude: location?.latitude ?? centroid?.latitude ?? city.latitude,
+            longitude: location?.longitude ?? centroid?.longitude ?? city.longitude,
+            ...amenities,
           },
         ]
         : [];
@@ -117,6 +167,7 @@ export function QuickRoadModeForm({
 
       router.push("/viagens");
       router.refresh();
+      localStorage.removeItem("barracuda-road-draft-v1");
     } catch (err) {
       setMessage(
         err instanceof Error ? err.message : "Não foi possível salvar agora."
@@ -128,15 +179,23 @@ export function QuickRoadModeForm({
 
   return (
     <form onSubmit={handleQuickSave} className="space-y-4">
+      {draftNotice && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-semibold text-blue-900">
+        <span>Rascunho recuperado neste dispositivo. A foto precisa ser selecionada novamente.</span>
+        <button type="button" onClick={() => { localStorage.removeItem("barracuda-road-draft-v1"); setDraftNotice(false); setCity(null); setQuery(""); setStopName(""); setQuickNote(""); setLocation(null); }}>Descartar rascunho</button>
+      </div>}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <label className="block text-sm font-black text-slate-900">
           1. Onde o Barracuda está agora?
         </label>
+        <LocationPicker
+          onLocated={({ municipality, coordinates }) => { setCity(municipality); setQuery(""); setLocation(coordinates); }}
+          className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900"
+        />
         <input
           type="text"
           placeholder="Digite a cidade..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setCity(null); setLocation(null); }}
           className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-base"
         />
 
@@ -153,6 +212,7 @@ export function QuickRoadModeForm({
               type="button"
               onClick={() => {
                 setCity(item);
+                setLocation(null);
                 setQuery("");
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold ${
@@ -206,6 +266,10 @@ export function QuickRoadModeForm({
           className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm"
         />
 
+        {stopName.trim() && <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-slate-700">
+          {([["has_water", "Água"], ["has_electricity", "Energia"], ["rv_friendly", "Motorhome"], ["has_restrooms", "Banheiros"], ["has_dump_station", "Descarte"]] as const).map(([key, label]) => <label key={key} className="flex items-center gap-1.5"><input type="checkbox" checked={amenities[key]} onChange={(event) => setAmenities((value) => ({ ...value, [key]: event.target.checked }))} />{label}</label>)}
+        </div>}
+
         <input
           type="text"
           placeholder="Recado rápido da estrada..."
@@ -221,6 +285,16 @@ export function QuickRoadModeForm({
           onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
           className="block w-full text-xs text-slate-700 file:mr-3 file:rounded-xl file:border-0 file:bg-blue-50 file:px-4 py-2 file:text-xs file:font-bold file:text-blue-800"
         />
+      </div>
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <label htmlFor="road-trip" className="block text-sm font-black text-slate-900">3. Em qual viagem salvar?</label>
+        {existingTrips.length > 0 ? <select id="road-trip" required value={selectedTripChoice} onChange={(event) => setTripChoice(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm">
+          <option value="" disabled>Escolha uma viagem</option>
+          <option value="new">Criar nova expedição</option>
+          {existingTrips.map((trip) => <option key={trip.id} value={trip.id}>{trip.title} · {trip.start_date}</option>)}
+        </select> : <p className="mt-1 text-xs text-slate-600">Ainda não há viagens registradas; uma nova expedição será criada.</p>}
+        {selectedTripChoice === "new" && <input value={newTripTitle} onChange={(event) => setNewTripTitle(event.target.value)} type="text" placeholder="Nome da nova expedição (opcional)" className="mt-2 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />}
       </div>
 
       {message && (

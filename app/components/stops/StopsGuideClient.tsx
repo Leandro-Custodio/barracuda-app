@@ -27,6 +27,13 @@ export function StopsGuideClient({ stops }: StopsGuideClientProps) {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [minRating, setMinRating] = useState<number>(0);
   const [search, setSearch] = useState("");
+  const [municipality, setMunicipality] = useState("all");
+  const [amenity, setAmenity] = useState("all");
+  const municipalities = useMemo(() => [...new Set(stops.map((stop) =>
+    stop.municipality_name && stop.municipality_uf
+      ? `${stop.municipality_name} - ${stop.municipality_uf}`
+      : stop.municipality_name || stop.municipality_uf || ""
+  ).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")), [stops]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -37,6 +44,15 @@ export function StopsGuideClient({ stops }: StopsGuideClientProps) {
       if (minRating > 0 && (stop.rating ?? 0) < minRating) {
         return false;
       }
+      const city = stop.municipality_name && stop.municipality_uf
+        ? `${stop.municipality_name} - ${stop.municipality_uf}`
+        : stop.municipality_name || stop.municipality_uf || "";
+      if (municipality !== "all" && city !== municipality) return false;
+      if (amenity === "water" && !stop.has_water) return false;
+      if (amenity === "electricity" && !stop.has_electricity) return false;
+      if (amenity === "rv" && !stop.rv_friendly) return false;
+      if (amenity === "restrooms" && !stop.has_restrooms) return false;
+      if (amenity === "dump" && !stop.has_dump_station) return false;
       if (q) {
         const hay = `${stop.name} ${stop.notes ?? ""} ${
           stop.municipality_name ?? ""
@@ -45,7 +61,7 @@ export function StopsGuideClient({ stops }: StopsGuideClientProps) {
       }
       return true;
     });
-  }, [stops, categoryFilter, minRating, search]);
+  }, [stops, categoryFilter, minRating, search, municipality, amenity]);
 
   return (
     <div className="space-y-4">
@@ -76,6 +92,21 @@ export function StopsGuideClient({ stops }: StopsGuideClientProps) {
               <option value={3}>3+ estrelas</option>
             </select>
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-700">Município
+            <select aria-label="Filtrar por município" value={municipality} onChange={(event) => setMunicipality(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+              <option value="all">Todos os municípios</option>{municipalities.map((city) => <option key={city}>{city}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-700">Estrutura
+            <select aria-label="Filtrar por estrutura" value={amenity} onChange={(event) => setAmenity(event.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs">
+              <option value="all">Qualquer estrutura</option>
+              <option value="water">Água</option><option value="electricity">Energia</option>
+              <option value="rv">Adequado para motorhome</option><option value="restrooms">Banheiros</option><option value="dump">Descarte de sanitário</option>
+            </select>
+          </label>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -156,6 +187,14 @@ export function StopsGuideClient({ stops }: StopsGuideClientProps) {
                       {stop.notes}
                     </p>
                   )}
+
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {stop.has_water && <span className="rounded-md bg-cyan-100 px-2 py-1 text-[10px] font-bold text-cyan-900">Água</span>}
+                    {stop.has_electricity && <span className="rounded-md bg-yellow-100 px-2 py-1 text-[10px] font-bold text-yellow-900">Energia</span>}
+                    {stop.rv_friendly && <span className="rounded-md bg-green-100 px-2 py-1 text-[10px] font-bold text-green-900">Adequado para motorhome</span>}
+                    {stop.has_restrooms && <span className="rounded-md bg-slate-200 px-2 py-1 text-[10px] font-bold text-slate-800">Banheiros</span>}
+                    {stop.has_dump_station && <span className="rounded-md bg-purple-100 px-2 py-1 text-[10px] font-bold text-purple-900">Descarte sanitário</span>}
+                  </div>
 
                   {stop.instagram_url && (
                     <a

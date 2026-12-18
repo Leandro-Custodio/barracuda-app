@@ -26,6 +26,7 @@ export interface Trip {
   end_date: string | null;
   origin_ibge_code: string | null;
   cover_photo_url: string | null;
+  instagram_url?: string | null;
   odometer_km: number | null;
   created_at: string;
   updated_at: string;
@@ -54,6 +55,12 @@ export interface StopPoint {
   rating: number | null;
   latitude: number | null;
   longitude: number | null;
+  has_water: boolean;
+  has_electricity: boolean;
+  rv_friendly: boolean;
+  has_restrooms: boolean;
+  has_dump_station: boolean;
+  instagram_url?: string | null;
   created_at: string;
 }
 

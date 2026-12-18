@@ -19,6 +19,18 @@ interface GeoJsonCollectionLike {
 
 const centroidCache = new Map<string, LngLatPoint>();
 let collectionLoaded = false;
+let geoJsonPromise: Promise<GeoJsonCollectionLike | null> | null = null;
+
+async function loadGeoJson(
+  geoJsonUrl = "/geo/brMunicipalitiesSimplified.json"
+): Promise<GeoJsonCollectionLike | null> {
+  if (!geoJsonPromise) {
+    geoJsonPromise = fetch(geoJsonUrl)
+      .then(async (res) => (res.ok ? ((await res.json()) as GeoJsonCollectionLike) : null))
+      .catch(() => null);
+  }
+  return geoJsonPromise;
+}
 
 function collectOuterRings(
   geometry: GeoJsonGeometry | null | undefined
@@ -77,12 +89,10 @@ export async function loadGeoJsonCentroids(
     return centroidCache;
   }
 
-  const res = await fetch(geoJsonUrl);
-  if (!res.ok) {
+  const data = await loadGeoJson(geoJsonUrl);
+  if (!data) {
     return centroidCache;
   }
-
-  const data = (await res.json()) as GeoJsonCollectionLike;
   for (const feature of data.features ?? []) {
     const props = feature.properties ?? {};
     const code = String(props.ibge_code ?? props.CD_MUN ?? "").trim();
@@ -103,6 +113,81 @@ export async function loadGeoJsonCentroids(
 
   collectionLoaded = true;
   return centroidCache;
+}
+
+function pointInRing(longitude: number, latitude: number, ring: number[][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    const intersects =
+      yi > latitude !== yj > latitude &&
+      longitude < ((xj - xi) * (latitude - yi)) / (yj - yi || Number.EPSILON) + xi;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInPolygonCoordinates(
+  longitude: number,
+  latitude: number,
+  polygon: number[][][]
+): boolean {
+  const [outerRing, ...holes] = polygon;
+  return Boolean(
+    outerRing &&
+      pointInRing(longitude, latitude, outerRing) &&
+      !holes.some((hole) => pointInRing(longitude, latitude, hole))
+  );
+}
+
+export async function findMunicipalityAtCoordinates(
+  latitude: number,
+  longitude: number
+): Promise<string | null> {
+  const collection = await loadGeoJson();
+  if (!collection) return null;
+
+  for (const feature of collection.features ?? []) {
+    const code = String(feature.properties?.ibge_code ?? feature.properties?.CD_MUN ?? "").trim();
+    const geometry = feature.geometry;
+    if (!code || !geometry?.coordinates) continue;
+
+    const polygons =
+      geometry.type === "Polygon"
+        ? [geometry.coordinates as number[][][]]
+        : geometry.type === "MultiPolygon"
+          ? (geometry.coordinates as number[][][][])
+          : [];
+
+    if (polygons.some((polygon) => pointInPolygonCoordinates(longitude, latitude, polygon))) {
+      return code;
+    }
+  }
+  return null;
+}
+
+export function getCurrentCoordinates(): Promise<LngLatPoint> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      reject(new Error("Este dispositivo não disponibiliza localização pelo navegador."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
+      (error) => {
+        const message =
+          error.code === error.PERMISSION_DENIED
+            ? "A permissão de localização foi negada. Você ainda pode escolher a cidade manualmente."
+            : error.code === error.TIMEOUT
+              ? "A localização demorou para responder. Tente novamente ou escolha a cidade manualmente."
+              : "Não foi possível obter sua localização. Escolha a cidade manualmente.";
+        reject(new Error(message));
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+    );
+  });
 }
 
 export async function getMunicipalityCentroid(
